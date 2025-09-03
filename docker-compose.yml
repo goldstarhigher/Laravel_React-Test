@@ -1,0 +1,72 @@
+version: "3.8"
+
+services:
+  # Backend Laravel
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: tiao-carreiro-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/var/www/html
+      - /var/www/html/vendor
+      - /var/www/html/node_modules
+    environment:
+      - DB_HOST=mysql
+      - DB_DATABASE=tiao_carreiro
+      - DB_USERNAME=root
+      - DB_PASSWORD=secret
+    depends_on:
+      - mysql
+    networks:
+      - tiao-carreiro-network
+
+  # Frontend React
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: tiao-carreiro-frontend
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    networks:
+      - tiao-carreiro-network
+
+  # MySQL Database
+  mysql:
+    image: mysql:8.0
+    container_name: tiao-carreiro-mysql
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_DATABASE=tiao_carreiro
+      - MYSQL_ROOT_PASSWORD=secret
+      - MYSQL_USER=tiao_carreiro
+      - MYSQL_PASSWORD=secret
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - tiao-carreiro-network
+
+  # Redis (para cache e sessões)
+  redis:
+    image: redis:7-alpine
+    container_name: tiao-carreiro-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - tiao-carreiro-network
+
+volumes:
+  mysql_data:
+
+networks:
+  tiao-carreiro-network:
+    driver: bridge
